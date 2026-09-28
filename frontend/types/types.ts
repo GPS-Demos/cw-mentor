@@ -1,5 +1,3 @@
-import type { Chat } from '@google/genai';
-
 export type Page = 'home' | 'scenario-selection' | 'simulation' | 'simulation-with-scenario' | 'review' | 'qa';
 
 export interface Message {

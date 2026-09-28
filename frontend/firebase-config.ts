@@ -5,12 +5,12 @@ import { initializeApp } from "firebase/app";
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
-  apiKey: "AIzaSyAgYWlrkSDLaUBtxYXDIQT-T8qzScFIluk",
-  authDomain: "wz-case-worker-mentor.firebaseapp.com",
-  projectId: "wz-case-worker-mentor",
-  storageBucket: "wz-case-worker-mentor.firebasestorage.app",
-  messagingSenderId: "338448352008",
-  appId: "1:338448352008:web:55fbfffee4810cd105e2bd"
+  apiKey: (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_FIREBASE_API_KEY) || (typeof process !== 'undefined' && process.env && process.env.FIREBASE_API_KEY) || "",
+  authDomain: (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_FIREBASE_AUTH_DOMAIN) || "wz-case-worker-mentor.firebaseapp.com",
+  projectId: (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_FIREBASE_PROJECT_ID) || "wz-case-worker-mentor",
+  storageBucket: (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_FIREBASE_STORAGE_BUCKET) || "wz-case-worker-mentor.firebasestorage.app",
+  messagingSenderId: (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID) || "338448352008",
+  appId: (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_FIREBASE_APP_ID) || "1:338448352008:web:55fbfffee4810cd105e2bd"
 };
 
 // Initialize Firebase

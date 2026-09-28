@@ -1,29 +1,41 @@
-
 import type { CaseworkerAnalysis, SelfAssessment, SupervisorAnalysis, Message } from '../types/types';
-import { 
-  CASEWORKER_ANALYSIS_PROMPT, 
-  CASEWORKER_ANALYSIS_SCHEMA,
-  SUPERVISOR_ANALYSIS_PROMPT,
-  SUPERVISOR_ANALYSIS_SCHEMA
-} from '../utils/constants';
-
-// Temporarily commented out for local development
-// if (!import.meta.env.VITE_CLOUD_FUNCTION_URL) {
-//   throw new Error("CLOUD_FUNCTION_URL environment variable not set.");
-// }
 
 // Cloud Function configuration
 const CLOUD_FUNCTION_URL = import.meta.env.VITE_CLOUD_FUNCTION_URL || 'https://us-central1-wz-case-worker-mentor.cloudfunctions.net/analysis-function';
 const MENTORSHIP_FUNCTION_URL = import.meta.env.VITE_MENTORSHIP_FUNCTION_URL || 'https://psu-mentor-demo-807576987550.us-central1.run.app';
 const SIMULATION_FUNCTION_URL = import.meta.env.VITE_SIMULATION_FUNCTION_URL || 'https://psu-simulation-807576987550.us-central1.run.app';
 
+/**
+ * Retrieves the active authentication bearer token for backend requests.
+ */
+export function getAuthToken(): string | null {
+  if (typeof window !== 'undefined') {
+    return sessionStorage.getItem('authToken') || (window as any).__AUTH_TOKEN__ || null;
+  }
+  return null;
+}
+
+/**
+ * Builds request headers with Authorization Bearer token injection.
+ */
+function getAuthHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  const token = getAuthToken();
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
+}
+
 // Simple chat session simulation using Cloud Function
-export function createChatSession(systemInstruction: string, history: Message[] = []) {
+export function createChatSession(_systemInstruction?: string, history: Message[] = []) {
   return {
     history: [...history],
-    systemInstruction,
+    systemInstruction: _systemInstruction,
     async sendMessageStream({ message }: { message: string }) {
-      const response = await callCloudFunction(message, systemInstruction, [...history, { role: 'user', parts: message }]);
+      const response = await callCloudFunction(message, [...history, { role: 'user', parts: message }]);
       
       // Simulate streaming by yielding the response
       async function* streamGenerator() {
@@ -35,20 +47,18 @@ export function createChatSession(systemInstruction: string, history: Message[] 
   };
 }
 
-async function callCloudFunction(message: string, systemInstruction: string, history: Message[]): Promise<string> {
+async function callCloudFunction(message: string, history: Message[]): Promise<string> {
+  // System instructions are enforced securely on the server-side
   const requestBody = {
     action: 'chat',
     message,
-    systemInstruction,
     history
   };
 
   try {
     const response = await fetch(CLOUD_FUNCTION_URL, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(requestBody)
     });
 
@@ -68,23 +78,20 @@ async function callCloudFunction(message: string, systemInstruction: string, his
 async function callCloudFunctionForAnalysis(
   transcript: Message[], 
   assessment: SelfAssessment, 
-  systemInstruction: string,
   onStreamUpdate?: (text: string, metadata?: { isThinking?: boolean, thinkingComplete?: boolean, groundingChunks?: any[], rawResponseChunks?: string[] }) => void,
   action: 'analyze' | 'supervisor_analysis' = 'analyze'
 ): Promise<{ streamingText: string, analysisData: any, rawResponseChunks: string[] }> {
+  // System instructions are managed exclusively on the backend
   const requestBody = {
     action,
     transcript,
-    assessment,
-    systemInstruction
+    assessment
   };
 
   try {
     const response = await fetch(CLOUD_FUNCTION_URL, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(requestBody)
     });
 
@@ -254,8 +261,8 @@ export async function analyzeCaseworkerPerformance(
     const { analysisData, rawResponseChunks } = await callCloudFunctionForAnalysis(
       transcript, 
       assessment, 
-      CASEWORKER_ANALYSIS_PROMPT, 
-      onStreamUpdate
+      onStreamUpdate,
+      'analyze'
     );
     
     if (!analysisData) {
@@ -264,8 +271,6 @@ export async function analyzeCaseworkerPerformance(
     
     // The analysisData object from callCloudFunctionForAnalysis now contains the complete
     // analysis, including curriculum citations. We can return it directly.
-    // The legacy conversion code below has been removed as it was stripping out
-    // necessary data for tooltips.
     return {
       analysis: analysisData as CaseworkerAnalysis,
       rawResponseChunks: rawResponseChunks
@@ -289,7 +294,6 @@ export async function analyzeSupervisorCoaching(
     const { analysisData } = await callCloudFunctionForAnalysis(
       transcript, 
       mockAssessment, 
-      SUPERVISOR_ANALYSIS_PROMPT, 
       onStreamUpdate,
       'supervisor_analysis'
     );
@@ -309,12 +313,12 @@ export async function analyzeSupervisorCoaching(
 }
 
 // Mentorship chat session using dedicated mentorship function
-export function createMentorshipChatSession(systemInstruction: string, history: Message[] = []) {
+export function createMentorshipChatSession(_systemInstruction?: string, history: Message[] = []) {
   return {
     history: [...history],
-    systemInstruction,
+    systemInstruction: _systemInstruction,
     async sendMessageStream({ message }: { message: string }) {
-      const response = await callMentorshipFunction(message, systemInstruction, [...history, { role: 'user', parts: message }]);
+      const response = await callMentorshipFunction(message, [...history, { role: 'user', parts: message }]);
       
       // Simulate streaming by yielding the response
       async function* streamGenerator() {
@@ -326,19 +330,16 @@ export function createMentorshipChatSession(systemInstruction: string, history: 
   };
 }
 
-async function callMentorshipFunction(message: string, systemInstruction: string, history: Message[]): Promise<string> {
+async function callMentorshipFunction(message: string, history: Message[]): Promise<string> {
   const requestBody = {
     message,
-    systemInstruction,
     history
   };
 
   try {
     const response = await fetch(MENTORSHIP_FUNCTION_URL, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(requestBody)
     });
 
@@ -383,9 +384,7 @@ async function callSimulationFunction(message: string, scenarioId: string, histo
   try {
     const response = await fetch(SIMULATION_FUNCTION_URL, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(requestBody)
     });
 

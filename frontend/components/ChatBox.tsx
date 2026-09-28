@@ -1,7 +1,6 @@
-
 import React, { useState, useRef, useEffect } from 'react';
 import type { Message } from '../types/types';
-import { SendIcon, UserIcon, BotIcon, LoadingSpinner } from '../utils/icons';
+import { SendIcon, UserIcon, BotIcon } from '../utils/icons';
 
 interface ChatBoxProps {
   history: Message[];

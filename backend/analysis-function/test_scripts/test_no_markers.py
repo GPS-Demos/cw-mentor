@@ -40,18 +40,24 @@ def test_for_markers():
         FUNCTION_URL,
         json=payload,
         headers={"Content-Type": "application/json"},
-        stream=True
+        stream=True,
+        timeout=30
     )
     
     if response.status_code != 200:
         print(f"ERROR: Status code {response.status_code}")
         return
     
-    # Collect the full response
+    # Collect the full response with bounded size limit to prevent uncontrolled resource consumption
+    MAX_RESPONSE_BYTES = 10 * 1024 * 1024  # 10MB limit
     full_response = ""
     for line in response.iter_lines():
         if line:
-            full_response += line.decode('utf-8') + "\n"
+            decoded = line.decode('utf-8') + "\n"
+            if len(full_response) + len(decoded) > MAX_RESPONSE_BYTES:
+                print("WARNING: Exceeded maximum allowed response size, stopping stream reading.")
+                break
+            full_response += decoded
     
     # Look for citation markers in the response
     # Pattern to find [number] or [number, number] etc but NOT [T#]

@@ -89,7 +89,6 @@ const StreamingAnalysisDisplay: React.FC<StreamingAnalysisDisplayProps> = ({
     }
   }, [streamingText, isThinking, thinkingComplete, rawResponseChunks]);
 
-  const latestThinkingChunk = thinkingContent[thinkingContent.length - 1] || '';
   const showThinking = thinkingContent.length > 0;
 
   return (

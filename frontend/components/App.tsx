@@ -3,8 +3,8 @@ import type { AppState, Message, Page, SelfAssessment, CaseworkerAnalysis, Super
 import { createChatSession, createMentorshipChatSession, createSimulationChatSession, analyzeCaseworkerPerformance, analyzeSupervisorCoaching } from '../services/geminiService';
 import { ASSESSMENT_CRITERIA, SIMULATION_SYSTEM_PROMPT, GENERAL_QA_SYSTEM_PROMPT, SIMULATION_SCENARIOS, SIMULATION_PREFILL_EXAMPLES, SELF_ASSESSMENT_EXAMPLES, SUPERVISOR_FEEDBACK_EXAMPLES } from '../utils/constants';
 import { 
-    BotIcon, UserIcon, SendIcon, SparklesIcon, ClipboardIcon, 
-    CheckCircleIcon, LightbulbIcon, ChatBubbleLeftRightIcon, QuestionMarkCircleIcon,
+    BotIcon, UserIcon, SendIcon, SparklesIcon,
+    ChatBubbleLeftRightIcon, QuestionMarkCircleIcon,
     MagicWandIcon
 } from '../utils/icons';
 import SplashScreen from './SplashScreen';
@@ -280,14 +280,6 @@ const ChatInterface = ({
   );
 };
 
-
-const LoadingIndicator = ({text}: {text: string}) => (
-    <div className="loading-indicator">
-        <div className="loading-spinner"></div>
-        <h3 className="h4 mt-6">{text}</h3>
-    </div>
-);
-
 //endregion
 
 //region --- Page Components ---
@@ -544,7 +536,7 @@ const SimulationPageWithScenario = ({ scenario, onComplete }: { scenario: typeof
 const ReviewPage = ({ 
     simulationTranscript,
     prefilledAssessment,
-    onComplete,
+    onComplete: _onComplete,
 }: { 
     simulationTranscript: Message[];
     prefilledAssessment: SelfAssessment | null;
@@ -552,17 +544,15 @@ const ReviewPage = ({
 }) => {
     type Stage = 'self-assessment' | 'caseworker-analysis' | 'caseworker-analysis-complete' | 'final';
     const [stage, setStage] = useState<Stage>('self-assessment');
-    const [isLoading, setIsLoading] = useState(false);
+    const [_isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     const [selfAssessment, setSelfAssessment] = useState<SelfAssessment>({});
     const [caseworkerAnalysis, setCaseworkerAnalysis] = useState<CaseworkerAnalysis | null>(null);
-    const [supervisorFeedback, setSupervisorFeedback] = useState('');
-    const [supervisorAnalysis, setSupervisorAnalysis] = useState<SupervisorAnalysis | null>(null);
     
     // Streaming state
     const [streamingText, setStreamingText] = useState('');
-    const [isStreaming, setIsStreaming] = useState(false);
+    const [_isStreaming, setIsStreaming] = useState(false);
     const [isThinking, setIsThinking] = useState(false);
     const [thinkingComplete, setThinkingComplete] = useState(false);
     const [savedThinkingContent, setSavedThinkingContent] = useState<string[]>([]);
@@ -833,11 +823,11 @@ const QAPage = () => {
     );
 };
 
-const SupervisorDashboard = ({ onBack }: { onBack: () => void }) => {
+const SupervisorDashboard = ({ onBack: _onBack }: { onBack: () => void }) => {
     const [transcriptInput, setTranscriptInput] = useState('');
     const [supervisorFeedback, setSupervisorFeedback] = useState('');
     const [supervisorAnalysis, setSupervisorAnalysis] = useState<SupervisorAnalysis | null>(null);
-    const [isLoading, setIsLoading] = useState(false);
+    const [_isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [viewMode, setViewMode] = useState<'input' | 'loading' | 'results'>('input');
     const [selectedTranscriptIndex, setSelectedTranscriptIndex] = useState<number | null>(null);

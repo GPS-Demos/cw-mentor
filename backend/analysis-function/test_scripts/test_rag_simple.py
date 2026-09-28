@@ -19,10 +19,11 @@ client = genai.Client(
 MODEL_NAME = "gemini-2.5-flash"
 
 # Configure RAG tool with the same curriculum datastore
+RAG_DATASTORE_ID = os.environ.get("RAG_DATASTORE_ID", "curriculum_1752784944010")
 RAG_TOOL = types.Tool(
     retrieval=types.Retrieval(
         vertex_ai_search=types.VertexAISearch(
-            datastore="projects/wz-case-worker-mentor/locations/global/collections/default_collection/dataStores/curriculum_1752784944010"
+            datastore=f"projects/{project_id}/locations/global/collections/default_collection/dataStores/{RAG_DATASTORE_ID}"
         )
     )
 )
@@ -110,78 +111,78 @@ def test_simple_rag_query():
 
 
 def test_with_citations():
-#     """Test with citation markers like the analysis function."""
-#     
-#     print("\n\n" + "="*80)
-#     print("TESTING WITH CITATION MARKERS")
-#     print("="*80)
-#     
-#     # Use a prompt that encourages citation usage
-#     prompt = """
-# You are an expert social work educator. Please answer this question using the training materials available to you. 
-# Include citation markers [1], [2], etc. when referencing specific materials.
-# 
-# Question: What are the best practices for conducting a parent interview, including introduction, permission to enter, and explaining the process?
-# """
-#     
-#     contents = [types.Content(
-#         role="user",
-#         parts=[types.Part(text=prompt)]
-#     )]
-#     
-#     config = types.GenerateContentConfig(
-#         temperature=0.3,
-#         max_output_tokens=2048,
-#         tools=[RAG_TOOL]
-#     )
-#     
-#     try:
-#         response = client.models.generate_content(
-#             model=MODEL_NAME,
-#             contents=contents,
-#             config=config
-#         )
-#         
-#         print("\nRESPONSE WITH CITATIONS:")
-#         print("-" * 80)
-#         
-#         if response.candidates and response.candidates[0].content and response.candidates[0].content.parts:
-#             response_text = response.candidates[0].content.parts[0].text
-#             print(response_text)
-#             
-#             # Extract citations from grounding metadata
-#             print("\n\nEXTRACTED CITATIONS:")
-#             print("-" * 80)
-#             
-#             citations = []
-#             if response.candidates and response.candidates[0].grounding_metadata:
-#                 metadata = response.candidates[0].grounding_metadata
-#                 
-#                 if hasattr(metadata, 'grounding_chunks') and metadata.grounding_chunks:
-#                     for idx, chunk in enumerate(metadata.grounding_chunks):
-#                         if chunk.retrieved_context:
-#                             ctx = chunk.retrieved_context
-#                             citation = {
-#                                 "number": idx + 1,
-#                                 "source": ctx.title if ctx.title else "Training Material",
-#                                 "text": ctx.text[:300] if ctx.text else "",
-#                                 "uri": ctx.uri if ctx.uri else ""
-#                             }
-#                             
-#                             # Add page info if available
-#                             if hasattr(ctx, 'rag_chunk') and ctx.rag_chunk:
-#                                 rag_chunk = ctx.rag_chunk
-#                                 if hasattr(rag_chunk, 'page_span') and rag_chunk.page_span:
-#                                     citation["pages"] = f"Pages {rag_chunk.page_span.first_page}-{rag_chunk.page_span.last_page}"
-#                             
-#                             citations.append(citation)
-#             
-#             print(json.dumps(citations, indent=2))
-#             
-#     except Exception as e:
-#         print(f"\nError: {e}")
-#         import traceback
-#         traceback.print_exc()
+    """Test with citation markers like the analysis function."""
+    
+    print("\n\n" + "="*80)
+    print("TESTING WITH CITATION MARKERS")
+    print("="*80)
+    
+    # Use a prompt that encourages citation usage
+    prompt = """
+You are an expert social work educator. Please answer this question using the training materials available to you. 
+Include citation markers [1], [2], etc. when referencing specific materials.
+
+Question: What are the best practices for conducting a parent interview, including introduction, permission to enter, and explaining the process?
+"""
+    
+    contents = [types.Content(
+        role="user",
+        parts=[types.Part(text=prompt)]
+    )]
+    
+    config = types.GenerateContentConfig(
+        temperature=0.3,
+        max_output_tokens=2048,
+        tools=[RAG_TOOL]
+    )
+    
+    try:
+        response = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=contents,
+            config=config
+        )
+        
+        print("\nRESPONSE WITH CITATIONS:")
+        print("-" * 80)
+        
+        if response.candidates and response.candidates[0].content and response.candidates[0].content.parts:
+            response_text = response.candidates[0].content.parts[0].text
+            print(response_text)
+            
+            # Extract citations from grounding metadata
+            print("\n\nEXTRACTED CITATIONS:")
+            print("-" * 80)
+            
+            citations = []
+            if response.candidates and response.candidates[0].grounding_metadata:
+                metadata = response.candidates[0].grounding_metadata
+                
+                if hasattr(metadata, 'grounding_chunks') and metadata.grounding_chunks:
+                    for idx, chunk in enumerate(metadata.grounding_chunks):
+                        if chunk.retrieved_context:
+                            ctx = chunk.retrieved_context
+                            citation = {
+                                "number": idx + 1,
+                                "source": ctx.title if ctx.title else "Training Material",
+                                "text": ctx.text[:300] if ctx.text else "",
+                                "uri": ctx.uri if ctx.uri else ""
+                            }
+                            
+                            # Add page info if available
+                            if hasattr(ctx, 'rag_chunk') and ctx.rag_chunk:
+                                rag_chunk = ctx.rag_chunk
+                                if hasattr(rag_chunk, 'page_span') and rag_chunk.page_span:
+                                    citation["pages"] = f"Pages {rag_chunk.page_span.first_page}-{rag_chunk.page_span.last_page}"
+                            
+                            citations.append(citation)
+            
+            print(json.dumps(citations, indent=2))
+            
+    except Exception as e:
+        print(f"\nError: {e}")
+        import traceback
+        traceback.print_exc()
 
 
 if __name__ == "__main__":
